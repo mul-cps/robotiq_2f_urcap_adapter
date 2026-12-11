@@ -11,8 +11,6 @@ ros2 pipeline:
     strategy: depend
   parallel:
     matrix:
-      - ROS_DISTRO: foxy
-        CI_IMAGE: ids-git.fzi.de:5555/continuous_integration/ci_docker_images/ubuntu_20.04_ros2:foxy
       - ROS_DISTRO: galactic
         CI_IMAGE: ids-git.fzi.de:5555/continuous_integration/ci_docker_images/ubuntu_20.04_ros2:galactic
       - ROS_DISTRO: humble
