@@ -25,13 +25,13 @@
 
 """Module that encapsulates the socket interface to the Robotiq Grippers URCap."""
 
+from collections import OrderedDict
+from enum import Enum
 import socket
 import threading
 import time
 import typing
-from collections import OrderedDict
-from typing import Union, Tuple
-from enum import Enum
+from typing import Tuple, Union
 
 
 class GripperStatus(Enum):
@@ -134,11 +134,11 @@ class Robotiq2fSocketAdapter:
         """
         cmd = f'{self.__SET_COMMAND}'
         for variable, value in variable_dict.items():
-            cmd += f" {variable} {str(value)}"
+            cmd += f' {variable} {str(value)}'
         cmd += '\n'  # new line is required for the command to finish
         # atomic commands send/rcv
         if self.socket is None:
-            raise ValueError("Cannot receive current value!")
+            raise ValueError('Cannot receive current value!')
 
         with self.socket_lock:
             self.socket.sendall(cmd.encode(self.ENCODING))
@@ -168,9 +168,9 @@ class Robotiq2fSocketAdapter:
         :return: Value of the variable as integer.
         """
         # atomic commands send/rcv
-        cmd = f"{self.__GET_COMMAND} {variable}\n"
+        cmd = f'{self.__GET_COMMAND} {variable}\n'
         if self.socket is None:
-            raise ValueError("Cannot retrieve current value!")
+            raise ValueError('Cannot retrieve current value!')
 
         with self.socket_lock:
             self.socket.sendall(cmd.encode(self.ENCODING))
@@ -179,7 +179,7 @@ class Robotiq2fSocketAdapter:
         var_name, value_str = data.decode(self.ENCODING).split()
         if var_name != variable:
             raise ValueError(
-                f"Unexpected response {data} ({data.decode(self.ENCODING)}): "
+                f'Unexpected response {data} ({data.decode(self.ENCODING)}): '
                 f"does not match '{variable}'"
                 )
         if value_str == '?':
@@ -226,7 +226,7 @@ class Robotiq2fSocketAdapter:
 
             self.set_gripper_variable(self.ACT, 1)
             time.sleep(1.0)
-            while(
+            while (
                 self.get_gripper_variable(self.ACT) != 1 or
                 self.get_gripper_variable(self.STA) != 3
             ):
@@ -311,24 +311,24 @@ class Robotiq2fSocketAdapter:
         # first try to open in case we are holding an object
         (position, status) = self.move_and_wait_for_pos(self.open_position, 64, 1)
         if ObjectStatus(status) != ObjectStatus.AT_DEST:
-            raise RuntimeError(f"Calibration failed opening to start: {str(status)}")
+            raise RuntimeError(f'Calibration failed opening to start: {str(status)}')
 
         # try to close as far as possible, and record the number
         (position, status) = self.move_and_wait_for_pos(self.closed_position, 64, 1)
         if ObjectStatus(status) != ObjectStatus.AT_DEST:
-            raise RuntimeError(f"Calibration failed because of an object: {str(status)}")
+            raise RuntimeError(f'Calibration failed because of an object: {str(status)}')
         assert position <= self._max_position
         self._max_position = position
 
         # try to open as far as possible, and record the number
         (position, status) = self.move_and_wait_for_pos(self.open_position, 64, 1)
         if ObjectStatus(status) != ObjectStatus.AT_DEST:
-            raise RuntimeError(f"Calibration failed because of an object: {str(status)}")
+            raise RuntimeError(f'Calibration failed because of an object: {str(status)}')
         assert position >= self._min_position
         self._min_position = position
 
         if log:
-            print(f"Gripper auto-calibrated to [{self.min_position}, {self.max_position}]")
+            print(f'Gripper auto-calibrated to [{self.min_position}, {self.max_position}]')
 
     def move(self, position: int, speed: int, force: int) -> Tuple[bool, int]:
         """
@@ -376,7 +376,7 @@ class Robotiq2fSocketAdapter:
         """
         set_ok, cmd_pos = self.move(position, speed, force)
         if not set_ok:
-            raise RuntimeError("Failed to set variables for move.")
+            raise RuntimeError('Failed to set variables for move.')
 
         # wait until the gripper acknowledges that it will try to go to the requested position
         while self.get_gripper_variable(self.PRE) != cmd_pos:

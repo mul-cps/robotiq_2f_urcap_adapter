@@ -24,184 +24,187 @@
 import time
 from typing import Optional
 
+from control_msgs.action import GripperCommand as GripperCommandAction
 import rclpy
 from rclpy.action import ActionServer
 from rclpy.executors import MultiThreadedExecutor
-from rclpy.node import Node, ParameterDescriptor, ParameterType,\
-    ParameterNotDeclaredException, ParameterUninitializedException
-
-from control_msgs.action import GripperCommand as GripperCommandAction
-from sensor_msgs.msg import JointState
-
+from rclpy.node import (
+    Node,
+    ParameterDescriptor,
+    ParameterNotDeclaredException,
+    ParameterType,
+    ParameterUninitializedException,
+)
 from robotiq_2f_urcap_adapter_socket.robotiq_2f_socket_adapter import ObjectStatus
 from robotiq_2f_urcap_adapter_socket.robotiq_2f_socket_adapter import Robotiq2fSocketAdapter
+from sensor_msgs.msg import JointState
 
 
 class Robotiq2fAdapterNode(Node):
     """ROS node offering ROS actions to control a Robotq2f gripper using string commands."""
 
     def __init__(self):
-        super().__init__("robotiq_2f_urcap_adapter")
+        super().__init__('robotiq_2f_urcap_adapter')
 
-        self.get_logger().info("Gripper control via urcap setting up!")
+        self.get_logger().info('Gripper control via urcap setting up!')
 
         self._action_server = ActionServer(
             self,
             GripperCommandAction,
-            "~/gripper_command",
+            '~/gripper_command',
             self.execute_callback
         )
 
         self._joint_state_publisher = self.create_publisher(
-            JointState, "~/joint_states", 10
+            JointState, '~/joint_states', 10
         )
 
         self.declare_parameter(
-            name="robot_ip",
-            value="192.168.56.101",
+            name='robot_ip',
+            value='192.168.56.101',
             descriptor=ParameterDescriptor(
-                name="robot_ip",
+                name='robot_ip',
                 type=ParameterType.PARAMETER_STRING,
-                description="IP address of the URCAP server controlling the gripper."
+                description='IP address of the URCAP server controlling the gripper.'
             )
         )
         self.declare_parameter(
-            name="robot_port",
+            name='robot_port',
             value=63352,
             descriptor=ParameterDescriptor(
-                name="robot_port",
+                name='robot_port',
                 type=ParameterType.PARAMETER_INTEGER,
-                description="Port for the URCAP server controlling the gripper."
+                description='Port for the URCAP server controlling the gripper.'
             )
         )
         self.declare_parameter(
-            name="max_gripper_width",
+            name='max_gripper_width',
             value=0.085,
             descriptor=ParameterDescriptor(
-                name="max_gripper_width",
+                name='max_gripper_width',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Maximum gripper opening width (m)."
+                description='Maximum gripper opening width (m).'
             )
         )
         self.declare_parameter(
-            name="min_gripper_width",
+            name='min_gripper_width',
             value=0.0,
             descriptor=ParameterDescriptor(
-                name="min_gripper_width",
+                name='min_gripper_width',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Minimum gripper opening width (m)."
+                description='Minimum gripper opening width (m).'
             )
         )
         self.declare_parameter(
-            name="max_gripper_speed",
+            name='max_gripper_speed',
             value=0.15,
             descriptor=ParameterDescriptor(
-                name="max_gripper_speed",
+                name='max_gripper_speed',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Maximum speed (m/s) at which the gripper can move."
+                description='Maximum speed (m/s) at which the gripper can move.'
             )
         )
         self.declare_parameter(
-            name="min_gripper_speed",
+            name='min_gripper_speed',
             value=0.02,
             descriptor=ParameterDescriptor(
-                name="min_gripper_speed",
+                name='min_gripper_speed',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Minimum speed (mm/s) at which the gripper can move."
+                description='Minimum speed (mm/s) at which the gripper can move.'
             )
         )
         self.declare_parameter(
-            name="max_gripper_force",
+            name='max_gripper_force',
             value=235.0,
             descriptor=ParameterDescriptor(
-                name="max_gripper_force",
+                name='max_gripper_force',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Maximum effort (N) which the gripper excert."
+                description='Maximum effort (N) which the gripper excert.'
             )
         )
         self.declare_parameter(
-            name="min_gripper_force",
+            name='min_gripper_force',
             value=20.0,
             descriptor=ParameterDescriptor(
-                name="min_gripper_force",
+                name='min_gripper_force',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Minimum effort (N) which the gripper excert."
+                description='Minimum effort (N) which the gripper excert.'
             )
         )
         self.gripper_joint_name = self.declare_parameter(
-            name="joint_name",
-            value="finger_joint",
+            name='joint_name',
+            value='finger_joint',
             descriptor=ParameterDescriptor(
-                name="joint_name",
+                name='joint_name',
                 type=ParameterType.PARAMETER_STRING,
-                description="name of controllable gripper joint"
+                description='name of controllable gripper joint'
             )
         ).value
         self.gripper_joint_range = self.declare_parameter(
-            name="joint_range",
+            name='joint_range',
             value=0.0,
             descriptor=ParameterDescriptor(
-                name="joint_range",
+                name='joint_range',
                 type=ParameterType.PARAMETER_DOUBLE,
-                description="Joint position range (rad) corresponding to the full gripper range."
+                description='Joint position range (rad) corresponding to the full gripper range.'
             )
         ).value
 
         try:
 
-            robot_ip: Optional[str] = self.get_parameter("robot_ip").value
+            robot_ip: Optional[str] = self.get_parameter('robot_ip').value
             if robot_ip is None:
-                raise ParameterUninitializedException(parameter_name="robot_ip")
+                raise ParameterUninitializedException(parameter_name='robot_ip')
 
-            robot_port: Optional[int] = self.get_parameter("robot_port").value
+            robot_port: Optional[int] = self.get_parameter('robot_port').value
             if robot_port is None:
-                raise ParameterUninitializedException(parameter_name="robot_port")
+                raise ParameterUninitializedException(parameter_name='robot_port')
 
             max_gripper_width_m: Optional[float] = \
-                self.get_parameter("max_gripper_width").value
+                self.get_parameter('max_gripper_width').value
             if max_gripper_width_m is None:
-                raise ParameterUninitializedException(parameter_name="max_gripper_width")
+                raise ParameterUninitializedException(parameter_name='max_gripper_width')
 
             min_gripper_width_m: Optional[float] = \
-                self.get_parameter("min_gripper_width").value
+                self.get_parameter('min_gripper_width').value
             if min_gripper_width_m is None:
-                raise ParameterUninitializedException(parameter_name="min_gripper_width")
+                raise ParameterUninitializedException(parameter_name='min_gripper_width')
 
-            max_gripper_speed_m_s: Optional[float] = self.get_parameter("max_gripper_speed").value
+            max_gripper_speed_m_s: Optional[float] = self.get_parameter('max_gripper_speed').value
             if max_gripper_speed_m_s is None:
-                raise ParameterUninitializedException(parameter_name="max_gripper_speed")
+                raise ParameterUninitializedException(parameter_name='max_gripper_speed')
 
-            min_gripper_speed_m_s: Optional[float] = self.get_parameter("min_gripper_speed").value
+            min_gripper_speed_m_s: Optional[float] = self.get_parameter('min_gripper_speed').value
             if min_gripper_speed_m_s is None:
-                raise ParameterUninitializedException(parameter_name="min_gripper_speed")
+                raise ParameterUninitializedException(parameter_name='min_gripper_speed')
 
-            max_gripper_force_N: Optional[float] = self.get_parameter("max_gripper_force").value
+            max_gripper_force_N: Optional[float] = self.get_parameter('max_gripper_force').value
             if max_gripper_force_N is None:
-                raise ParameterUninitializedException(parameter_name="max_gripper_force")
+                raise ParameterUninitializedException(parameter_name='max_gripper_force')
 
-            min_gripper_force_N: Optional[float] = self.get_parameter("min_gripper_force").value
+            min_gripper_force_N: Optional[float] = self.get_parameter('min_gripper_force').value
             if min_gripper_force_N is None:
-                raise ParameterUninitializedException(parameter_name="min_gripper_force")
+                raise ParameterUninitializedException(parameter_name='min_gripper_force')
 
         except ParameterNotDeclaredException as exc:
-            self.get_logger().error(f"Parameter not declated: {exc}")
+            self.get_logger().error(f'Parameter not declated: {exc}')
             raise RuntimeError() from exc
         except ParameterUninitializedException as exc:
-            self.get_logger().error(f"Parameter uninitialized: {exc}")
+            self.get_logger().error(f'Parameter uninitialized: {exc}')
             raise RuntimeError() from exc
 
-        self.get_logger().info(f"Connecting to URCAP on {robot_ip}:{robot_port}!")
+        self.get_logger().info(f'Connecting to URCAP on {robot_ip}:{robot_port}!')
 
         self.gripper_adapter: Robotiq2fSocketAdapter = Robotiq2fSocketAdapter()
         self.gripper_adapter.connect(hostname=robot_ip, port=robot_port)
 
-        self.get_logger().info(f"Connected to URCAP on {robot_ip}:{robot_port}!")
+        self.get_logger().info(f'Connected to URCAP on {robot_ip}:{robot_port}!')
 
-        self.get_logger().info(f"Activate Gripper on {robot_ip}:{robot_port}!")
+        self.get_logger().info(f'Activate Gripper on {robot_ip}:{robot_port}!')
 
         self.gripper_adapter.activate(auto_calibrate=True)
 
-        self.get_logger().info(f"Activated Gripper on {robot_ip}:{robot_port}!")
+        self.get_logger().info(f'Activated Gripper on {robot_ip}:{robot_port}!')
 
         self._normalized_grip_width_factor = \
             (max_gripper_width_m - min_gripper_width_m) / 255
@@ -213,7 +216,7 @@ class Robotiq2fAdapterNode(Node):
             self.__m_value_from_normalized_grip_width(self.gripper_adapter.max_position)
 
         self.get_logger().info(
-            f"Grip range reported by autocalibration: [{min_position_m}, {max_position_m}]"
+            f'Grip range reported by autocalibration: [{min_position_m}, {max_position_m}]'
             )
 
         self._normalized_effort_factor = (max_gripper_force_N - min_gripper_force_N) / 255
@@ -255,7 +258,7 @@ class Robotiq2fAdapterNode(Node):
         :rtype: float
         """
         if normalized_value < 0 or normalized_value > 255:
-            raise ValueError("Normalized value should be in the range of [0, 255]")
+            raise ValueError('Normalized value should be in the range of [0, 255]')
         return (normalized_value * self._normalized_effort_factor) \
             + self._normalized_effort_baseline
 
@@ -275,8 +278,8 @@ class Robotiq2fAdapterNode(Node):
         if newton_effort < self.__newton_value_from_normalized_effort(0) \
                 or newton_effort > self.__newton_value_from_normalized_effort(255):
             raise ValueError(
-                "Provided effort in newton exceeds limits of the gripper."
-                "Validate that the provided force in within the specs of the gripper!"
+                'Provided effort in newton exceeds limits of the gripper.'
+                'Validate that the provided force in within the specs of the gripper!'
                 )
 
         return int(
@@ -298,7 +301,7 @@ class Robotiq2fAdapterNode(Node):
         :rtype: float
         """
         if normalized_value < 0 or normalized_value > 255:
-            raise ValueError("Normalized value should be in the range of [0, 255]")
+            raise ValueError('Normalized value should be in the range of [0, 255]')
         return (normalized_value * self._normalized_speed_factor) \
             + self._normalized_speed_baseline
 
@@ -319,11 +322,11 @@ class Robotiq2fAdapterNode(Node):
         if m_s_speed < self.__m_s_Value_from_normalized_speed(0) \
                 or m_s_speed > self.__m_s_Value_from_normalized_speed(255):
             raise ValueError(
-                f"Provided speed {m_s_speed} in m/s exceeds limits ["
-                f"{self.__m_s_Value_from_normalized_speed(0)}, "
-                f"{self.__m_s_Value_from_normalized_speed(255)}] "
-                f"of the gripper. Validate that the provided speed"
-                f"within the specs of the gripper!"
+                f'Provided speed {m_s_speed} in m/s exceeds limits ['
+                f'{self.__m_s_Value_from_normalized_speed(0)}, '
+                f'{self.__m_s_Value_from_normalized_speed(255)}] '
+                f'of the gripper. Validate that the provided speed'
+                f'within the specs of the gripper!'
                 )
         return int(
             (m_s_speed - self._normalized_speed_baseline) / self._normalized_speed_factor
@@ -344,7 +347,7 @@ class Robotiq2fAdapterNode(Node):
         :rtype: float
         """
         if normalized_position < 0 or normalized_position > 255:
-            raise ValueError("Normalized grip width should be in the range of [0, 255]")
+            raise ValueError('Normalized grip width should be in the range of [0, 255]')
 
         return float(
             self._normalized_grip_width_baseline -
@@ -368,11 +371,11 @@ class Robotiq2fAdapterNode(Node):
         if m < self.__m_value_from_normalized_grip_width(255) \
                 or m > self.__m_value_from_normalized_grip_width(0):
             raise ValueError(
-                f"Provided grip width {m} in m exceeds limits ["
-                f"{self.__m_value_from_normalized_grip_width(255)}, "
-                f"{self.__m_value_from_normalized_grip_width(0)}] "
-                f"of the gripper. Validate that the provided grip width is"
-                f"within the specs of the gripper!"
+                f'Provided grip width {m} in m exceeds limits ['
+                f'{self.__m_value_from_normalized_grip_width(255)}, '
+                f'{self.__m_value_from_normalized_grip_width(0)}] '
+                f'of the gripper. Validate that the provided grip width is'
+                f'within the specs of the gripper!'
                 )
 
         return int(
@@ -396,7 +399,7 @@ class Robotiq2fAdapterNode(Node):
             normalized_effort = self.__normalized_effort_value_from_newton(max_effort_N)
         except ValueError as exc:
             self.get_logger().error(
-                f"Failed to convert goal values into normalized values for the gripper: {exc}"
+                f'Failed to convert goal values into normalized values for the gripper: {exc}'
                 )
             goal_handle.abort()
             return GripperCommandAction.Result(
@@ -553,5 +556,5 @@ def main(args=None):
     rclpy.shutdown()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
